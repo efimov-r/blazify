@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.blazify.music.LocalPlayerAwareWindowInsets
 import com.blazify.music.R
+import com.blazify.music.ui.component.AudioPermissionDialog
 import com.blazify.music.ui.component.BlazeMusicCard
 import com.blazify.music.ui.component.BlazePlaylistCard
 import com.blazify.music.ui.component.BlazePlaylistPalette
@@ -82,6 +84,8 @@ fun BlazeLibraryHome(
     // Scans started from here honour the folders picked in Storage settings.
     val (localMusicFolders) = rememberPreference(LocalMusicFoldersKey, emptySet())
     var localGranted by remember { mutableStateOf(LocalMusic.hasPermission(context)) }
+    val activity = LocalActivity.current
+    var showAudioPermission by remember { mutableStateOf(false) }
     val audioPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             localGranted = granted
@@ -89,6 +93,8 @@ fun BlazeLibraryHome(
                 scope.launch(Dispatchers.IO) {
                     runCatching { LocalMusic(context, database).scan(localMusicFolders) }
                 }
+            } else if (!LocalMusic.canAskAgain(activity)) {
+                showAudioPermission = true
             }
         }
     val topThumbs by viewModel.topThumbnails.collectAsStateWithLifecycle()
@@ -107,6 +113,10 @@ fun BlazeLibraryHome(
     val weeklyMost = playlists.firstOrNull { it.title.contains("weekly most", ignoreCase = true) }
     val monthlyMost = playlists.firstOrNull { it.title.contains("monthly most", ignoreCase = true) }
     val userPlaylists = playlists.filter { it !== weeklyMost && it !== monthlyMost }
+
+    if (showAudioPermission) {
+        AudioPermissionDialog(onDismiss = { showAudioPermission = false })
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
