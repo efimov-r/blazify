@@ -116,6 +116,7 @@ import com.blazify.music.ui.menu.YouTubeAlbumMenu
 import com.blazify.music.ui.menu.YouTubeArtistMenu
 import com.blazify.music.ui.menu.YouTubePlaylistMenu
 import com.blazify.music.ui.menu.YouTubeSongMenu
+import com.blazify.music.ui.screens.Screens
 import com.blazify.music.utils.SearchRoutes
 import com.blazify.music.utils.rememberPreference
 import com.blazify.music.viewmodels.OnlineSearchViewModel
@@ -169,9 +170,9 @@ fun OnlineSearchResult(
     val hideVideoSongs by rememberPreference(HideVideoSongsKey, defaultValue = false)
     val autoRadioQueue by rememberPreference(AutoRadioQueueKey, defaultValue = true)
 
-    // Extract query from navigation arguments
-    val encodedQuery = navController.currentBackStackEntry?.arguments?.getString("query") ?: ""
-    val decodedQuery = remember(encodedQuery) { SearchRoutes.decodeQuery(encodedQuery) }
+    // The words this page was opened with. Read from the page itself: while it is being left, the
+    // current back stack entry is already the next screen's, which has no words.
+    val decodedQuery = viewModel.query
 
     var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(decodedQuery, TextRange(decodedQuery.length)))
@@ -188,12 +189,22 @@ fun OnlineSearchResult(
 
     BackHandler(enabled = isSearchFocused) { backToResults() }
 
+    // Search, when it is the screen under these results, keeps its own copy of the words. Without
+    // this it still showed the first search after others were made from here, or words since cleared.
+    val setWordsOnSearch: (String) -> Unit = { words ->
+        navController.previousBackStackEntry
+            ?.takeIf { it.destination.route == Screens.Search.route }
+            ?.savedStateHandle
+            ?.set(SEARCH_WORDS, words)
+    }
+
     val onSearch: (String) -> Unit =
         remember {
             { searchQuery ->
                 if (searchQuery.isNotEmpty()) {
                     isSearchFocused = false
                     focusManager.clearFocus()
+                    setWordsOnSearch(searchQuery)
 
                     navController.navigate(SearchRoutes.resultRoute(searchQuery)) {
                         popUpTo(SearchRoutes.ROUTE) {
@@ -212,9 +223,15 @@ fun OnlineSearchResult(
             }
         }
 
-    // Update query when decodedQuery changes
-    LaunchedEffect(decodedQuery) {
-        query = TextFieldValue(decodedQuery, TextRange(decodedQuery.length))
+    // Coming back to this page, from another tab for one, shows the results with their words. A box
+    // left empty stays empty and opens the suggestions again: writing the words back undid the
+    // clearing, so the recent searches and Browse were gone (issue 89).
+    LaunchedEffect(Unit) {
+        if (query.text.isEmpty()) {
+            isSearchFocused = true
+        } else {
+            query = TextFieldValue(decodedQuery, TextRange(decodedQuery.length))
+        }
     }
 
     // Clear video filter if hideVideoSongs setting is enabled and filter is set to FILTER_VIDEO
@@ -398,7 +415,10 @@ fun OnlineSearchResult(
             },
             leadingIcon = {
                 IconButton(
-                    onClick = { navController.navigateUp() },
+                    onClick = {
+                        if (query.text.isEmpty()) setWordsOnSearch("")
+                        navController.navigateUp()
+                    },
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.arrow_back),

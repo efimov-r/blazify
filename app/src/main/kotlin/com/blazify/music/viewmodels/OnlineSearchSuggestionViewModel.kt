@@ -150,6 +150,17 @@ class OnlineSearchSuggestionViewModel
             }
         }
 
+        /**
+         * Takes words that replaced the ones in the box, rather than grew out of them by typing. The
+         * suggestions for the old words go at once: kept until the new ones came, they showed under
+         * words they had nothing to do with.
+         */
+        fun replaceQuery(words: String) {
+            if (query.value == words) return
+            _viewState.value = SearchSuggestionViewState(isReplacing = true)
+            query.value = words
+        }
+
         /** The tiles Browse shows: the moods, then the listener's genres and a couple more. */
         fun shownOnBrowse(): List<MoodAndGenres.Item> {
             val ordered = GenreTaste.order(moods.value) { it.title }
@@ -258,4 +269,6 @@ data class SearchSuggestionViewState(
     val items: List<YTItem> = emptyList(),
     val parsedUrlItem: YTItem? = null,
     val isUrlQuery: Boolean = false,
+    /** The old words' suggestions are gone and the new words' have not come yet. */
+    val isReplacing: Boolean = false,
 )

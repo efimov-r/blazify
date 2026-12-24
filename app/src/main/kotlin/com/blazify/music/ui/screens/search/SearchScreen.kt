@@ -93,6 +93,12 @@ import kotlinx.coroutines.launch
  */
 const val SEARCH_FOCUS_ON_OPEN = "focusOnOpen"
 
+/**
+ * Set on Search's back stack entry to the words its box should show when it is next opened.
+ * The results over it do this: a search made there, or a box cleared there, happens out of its sight.
+ */
+const val SEARCH_WORDS = "searchWords"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
@@ -166,6 +172,15 @@ fun SearchScreen(
     var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue())
     }
+
+    // Back from the results, the box takes the words they left for it, once. Before anything is
+    // drawn: taken afterwards, the old words and their suggestions were seen fading out.
+    val replacedQuery =
+        remember {
+            savedStateHandle.remove<String>(SEARCH_WORDS)?.also { words ->
+                query = TextFieldValue(words, TextRange(words.length))
+            }
+        }
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
 
     // With no working connection, typing searches the songs that play without one instead of
@@ -389,6 +404,7 @@ fun SearchScreen(
                         onSearch = onSearchFromSuggestion,
                         onDismiss = { /* Don't dismiss when searching from suggestions */ },
                         pureBlack = pureBlack,
+                        replacedQuery = replacedQuery,
                     )
                 }
             }
