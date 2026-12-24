@@ -6,6 +6,7 @@
 
 package com.blazify.music.ui.screens.settings
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
@@ -69,6 +70,7 @@ import com.blazify.music.constants.MaxImageCacheSizeKey
 import com.blazify.music.constants.MaxSongCacheSizeKey
 import com.blazify.music.extensions.tryOrNull
 import com.blazify.music.ui.component.ActionPromptDialog
+import com.blazify.music.ui.component.AudioPermissionDialog
 import com.blazify.music.ui.component.IconButton
 import com.blazify.music.ui.component.Material3SettingsGroup
 import com.blazify.music.ui.component.Material3SettingsItem
@@ -141,9 +143,15 @@ fun StorageSettings(
         }
     }
 
+    val activity = LocalActivity.current
+    var showAudioPermission by remember { mutableStateOf(false) }
     val audioPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) runScan()
+            if (granted) {
+                runScan()
+            } else if (!LocalMusic.canAskAgain(activity)) {
+                showAudioPermission = true
+            }
         }
     val songCacheString = stringResource(R.string.song_cache).lowercase()
     val imageCacheString = stringResource(R.string.image_cache).lowercase()
@@ -233,6 +241,9 @@ fun StorageSettings(
         }
     }
 
+    if (showAudioPermission) {
+        AudioPermissionDialog(onDismiss = { showAudioPermission = false })
+    }
     if (clearDownloads) {
         ActionPromptDialog(
             title = stringResource(R.string.clear_all_downloads),

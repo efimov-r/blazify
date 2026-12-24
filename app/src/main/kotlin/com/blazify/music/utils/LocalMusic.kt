@@ -6,12 +6,16 @@
 package com.blazify.music.utils
 
 import android.Manifest
+import android.app.Activity
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.provider.Settings
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.blazify.innertube.YouTube
 import com.blazify.innertube.models.SongItem
@@ -120,6 +124,25 @@ constructor(
 
         fun hasPermission(context: Context) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+        /**
+         * Whether Android would still show its prompt after a refusal. Only
+         * means something right after one: before the first request it says no
+         * as well.
+         */
+        fun canAskAgain(activity: Activity?) =
+            activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+
+        /** Send somebody to the app's page in the system settings, where the permission can still be granted. */
+        fun openPermissionSettings(context: Context) {
+            val intent =
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${context.packageName}"),
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(intent) }
+                .onFailure { Timber.tag("LocalMusic").w(it, "The app's settings page would not open") }
+        }
     }
 
     /**
