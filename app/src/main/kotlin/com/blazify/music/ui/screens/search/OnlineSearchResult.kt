@@ -116,6 +116,7 @@ import com.blazify.music.ui.menu.YouTubeAlbumMenu
 import com.blazify.music.ui.menu.YouTubeArtistMenu
 import com.blazify.music.ui.menu.YouTubePlaylistMenu
 import com.blazify.music.ui.menu.YouTubeSongMenu
+import com.blazify.music.ui.screens.Screens
 import com.blazify.music.utils.SearchRoutes
 import com.blazify.music.utils.rememberPreference
 import com.blazify.music.viewmodels.OnlineSearchViewModel
@@ -188,12 +189,22 @@ fun OnlineSearchResult(
 
     BackHandler(enabled = isSearchFocused) { backToResults() }
 
+    // Search, when it is the screen under these results, keeps its own copy of the words. Without
+    // this it still showed the first search after others were made from here, or words since cleared.
+    val setWordsOnSearch: (String) -> Unit = { words ->
+        navController.previousBackStackEntry
+            ?.takeIf { it.destination.route == Screens.Search.route }
+            ?.savedStateHandle
+            ?.set(SEARCH_WORDS, words)
+    }
+
     val onSearch: (String) -> Unit =
         remember {
             { searchQuery ->
                 if (searchQuery.isNotEmpty()) {
                     isSearchFocused = false
                     focusManager.clearFocus()
+                    setWordsOnSearch(searchQuery)
 
                     navController.navigate(SearchRoutes.resultRoute(searchQuery)) {
                         popUpTo(SearchRoutes.ROUTE) {
@@ -404,7 +415,10 @@ fun OnlineSearchResult(
             },
             leadingIcon = {
                 IconButton(
-                    onClick = { navController.navigateUp() },
+                    onClick = {
+                        if (query.text.isEmpty()) setWordsOnSearch("")
+                        navController.navigateUp()
+                    },
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.arrow_back),

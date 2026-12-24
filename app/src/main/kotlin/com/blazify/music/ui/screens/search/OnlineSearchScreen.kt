@@ -135,6 +135,7 @@ fun OnlineSearchScreen(
     onSearch: (String) -> Unit,
     onDismiss: () -> Unit,
     pureBlack: Boolean,
+    replacedQuery: String? = null,
     viewModel: OnlineSearchSuggestionViewModel = hiltViewModel(),
 ) {
     val navController = LocalNavController.current
@@ -148,6 +149,8 @@ fun OnlineSearchScreen(
     val haptic = LocalHapticFeedback.current
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsStateWithLifecycle()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    // Ahead of reading the suggestions below, so the ones for the old words are never drawn.
+    remember { replacedQuery?.takeIf { it == query }?.also(viewModel::replaceQuery) }
     val viewState by viewModel.viewState.collectAsStateWithLifecycle()
     val moods by viewModel.moods.collectAsStateWithLifecycle()
     // The moods, then the listener's own genres and a couple more — the
@@ -208,6 +211,10 @@ fun OnlineSearchScreen(
             .asPaddingValues(),
         modifier = Modifier.fillMaxSize(),
     ) {
+        // Browse alone would hold the top of the list, and the recent searches that come a moment
+        // later would land above it, out of sight.
+        if (viewState.isReplacing) return@LazyColumn
+
         // Show parsed URL item at the top if present
         if (viewState.isUrlQuery && viewState.parsedUrlItem != null) {
             item(key = "parsed_url_header") {
