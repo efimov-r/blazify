@@ -169,9 +169,9 @@ fun OnlineSearchResult(
     val hideVideoSongs by rememberPreference(HideVideoSongsKey, defaultValue = false)
     val autoRadioQueue by rememberPreference(AutoRadioQueueKey, defaultValue = true)
 
-    // Extract query from navigation arguments
-    val encodedQuery = navController.currentBackStackEntry?.arguments?.getString("query") ?: ""
-    val decodedQuery = remember(encodedQuery) { SearchRoutes.decodeQuery(encodedQuery) }
+    // The words this page was opened with. Read from the page itself: while it is being left, the
+    // current back stack entry is already the next screen's, which has no words.
+    val decodedQuery = viewModel.query
 
     var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(decodedQuery, TextRange(decodedQuery.length)))
@@ -212,9 +212,15 @@ fun OnlineSearchResult(
             }
         }
 
-    // Update query when decodedQuery changes
-    LaunchedEffect(decodedQuery) {
-        query = TextFieldValue(decodedQuery, TextRange(decodedQuery.length))
+    // Coming back to this page, from another tab for one, shows the results with their words. A box
+    // left empty stays empty and opens the suggestions again: writing the words back undid the
+    // clearing, so the recent searches and Browse were gone (issue 89).
+    LaunchedEffect(Unit) {
+        if (query.text.isEmpty()) {
+            isSearchFocused = true
+        } else {
+            query = TextFieldValue(decodedQuery, TextRange(decodedQuery.length))
+        }
     }
 
     // Clear video filter if hideVideoSongs setting is enabled and filter is set to FILTER_VIDEO
