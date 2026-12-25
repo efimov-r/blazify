@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -151,6 +152,7 @@ import com.blazify.music.ui.component.NavigationTitle
 import com.blazify.music.ui.component.SongListItem
 import com.blazify.music.ui.component.YouTubeGridItem
 import com.blazify.music.ui.component.YouTubeListItem
+import com.blazify.music.ui.component.gridRowHeight
 import com.blazify.music.ui.component.shimmer.ButtonPlaceholder
 import com.blazify.music.ui.component.shimmer.ListItemPlaceHolder
 import com.blazify.music.ui.component.shimmer.ShimmerHost
@@ -818,6 +820,7 @@ fun ArtistScreen(
                                     LazyRow(
                                         contentPadding = PaddingValues(horizontal = 16.dp),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.heightIn(min = artistVideoRowHeight()),
                                     ) {
                                         items(
                                             items = row.section.items.filterIsInstance<SongItem>(),
@@ -951,6 +954,7 @@ fun ArtistScreen(
                             PageRow.LocalAlbums ->
                                 LazyRow(
                                     contentPadding = WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
+                                    modifier = Modifier.heightIn(min = gridRowHeight()),
                                 ) {
                                     items(
                                         items = filteredLibraryAlbums,
@@ -1150,6 +1154,7 @@ private fun ItemShelf(
     androidx.compose.runtime.key(key) {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 4.dp),
+            modifier = Modifier.heightIn(min = gridRowHeight(items)),
         ) {
             items(items = items, key = { "${key}_${it.id}" }) { item ->
                 YouTubeGridItem(

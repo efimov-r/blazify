@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -76,6 +77,7 @@ import com.blazify.music.ui.component.LocalMenuState
 import com.blazify.music.ui.component.NavigationTitle
 import com.blazify.music.ui.component.YouTubeGridItem
 import com.blazify.music.ui.component.YouTubeListItem
+import com.blazify.music.ui.component.gridRowHeight
 import com.blazify.music.ui.component.shimmer.GridItemPlaceHolder
 import com.blazify.music.ui.component.shimmer.ShimmerHost
 import com.blazify.music.ui.component.shimmer.TextPlaceholder
@@ -349,7 +351,7 @@ fun ChartsScreen(
                                         WindowInsets.systemBars
                                             .only(WindowInsetsSides.Horizontal)
                                             .asPaddingValues(),
-                                    modifier = Modifier.animateItem(),
+                                    modifier = Modifier.heightIn(min = gridRowHeight(playlists)).animateItem(),
                                 ) {
                                     items(
                                         items = playlists,
@@ -418,7 +420,7 @@ fun ChartsScreen(
                                     WindowInsets.systemBars
                                         .only(WindowInsetsSides.Horizontal)
                                         .asPaddingValues(),
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.heightIn(min = gridRowHeight()).animateItem(),
                             ) {
                                 items(
                                     items = topVideosSection.items.filterIsInstance<SongItem>().distinctBy { it.id },

@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -433,6 +434,41 @@ fun ListItem(
     isSelected = isSelected,
     isActive = isActive
 )
+
+/**
+ * The height a row of cards keeps: [fixed] is the picture and the gaps, and the text has room for
+ * a title and [subtitleLines] lines under it. A row is only as tall as the cards on screen, so
+ * without this it grew when a card with more lines came in and shrank when it left, and everything
+ * below it jumped. Lines are counted, not measured: finding out which cards wrap takes 5 to 14 ms
+ * a row. Give it as the least height, so a script taller than the theme's lines is not cut off.
+ */
+@Composable
+fun cardRowHeight(
+    fixed: Dp,
+    title: TextStyle,
+    subtitle: TextStyle,
+    subtitleLines: Int = 1,
+): Dp = with(LocalDensity.current) { fixed + title.lineHeight.toDp() + subtitle.lineHeight.toDp() * subtitleLines }
+
+/** [cardRowHeight] for a row of [GridItem]. */
+@Composable
+fun gridRowHeight(
+    subtitleLines: Int = 2,
+    thumbnailHeight: Dp = currentGridThumbnailHeight(),
+): Dp =
+    cardRowHeight(
+        fixed = 12.dp + thumbnailHeight + 6.dp + 12.dp,
+        title = MaterialTheme.typography.bodyLarge,
+        subtitle = MaterialTheme.typography.bodyMedium,
+        subtitleLines = subtitleLines,
+    )
+
+/** [cardRowHeight] for a row of [YouTubeGridItem]: artists have nothing under their names. */
+@Composable
+fun gridRowHeight(
+    items: List<YTItem>,
+    thumbnailHeight: Dp = currentGridThumbnailHeight(),
+): Dp = gridRowHeight(if (items.all { it is ArtistItem }) 0 else 2, thumbnailHeight)
 
 @Composable
 fun GridItem(

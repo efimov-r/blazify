@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -58,6 +59,7 @@ import com.blazify.music.ui.component.BlazeMusicCard
 import com.blazify.music.ui.component.BlazePlaylistCard
 import com.blazify.music.ui.component.BlazePlaylistPalette
 import com.blazify.music.ui.component.BlazeSectionHeader
+import com.blazify.music.ui.component.blazeMusicRowHeight
 import com.blazify.music.viewmodels.YoursViewModel
 
 /** Distinct glyphs cycled across mood cards. */
@@ -116,6 +118,7 @@ fun YoursScreen(
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.heightIn(min = blazeMusicRowHeight()),
                 ) {
                     itemsIndexed(recentlyPlayed, key = { _, s -> "recent_${s.id}" }) { index, song ->
                         BlazeMusicCard(
@@ -139,6 +142,7 @@ fun YoursScreen(
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.heightIn(min = blazeMusicRowHeight()),
                 ) {
                     itemsIndexed(recommended, key = { _, s -> "reco_${s.id}" }) { index, song ->
                         BlazeMusicCard(
@@ -254,6 +258,10 @@ fun YoursScreen(
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier =
+                        Modifier.heightIn(
+                            min = blazeMusicRowHeight(hasSubtitle = trendingSongs.isNotEmpty() || trendingArtists.any { it.songCount > 0 }),
+                        ),
                 ) {
                     items(
                         mixed,
@@ -338,6 +346,7 @@ fun YoursScreen(
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.heightIn(min = blazeMusicRowHeight(hasSubtitle = favoriteArtists.any { it.songCount > 0 })),
                 ) {
                     items(favoriteArtists, key = { "artist_${it.id}" }) { artist ->
                         BlazeMusicCard(

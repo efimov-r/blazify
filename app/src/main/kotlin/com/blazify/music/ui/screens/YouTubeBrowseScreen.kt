@@ -20,6 +20,7 @@ import com.blazify.music.ui.component.YouTubeListItem
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.ExperimentalFoundationApi
 import com.blazify.music.ui.component.NavigationTitle
@@ -77,6 +78,7 @@ import com.blazify.music.playback.queues.YouTubeQueue
 import com.blazify.music.ui.component.IconButton
 import com.blazify.music.ui.component.LocalMenuState
 import com.blazify.music.ui.component.YouTubeGridItem
+import com.blazify.music.ui.component.gridRowHeight
 import com.blazify.music.ui.component.shimmer.GridItemPlaceHolder
 import com.blazify.music.ui.component.shimmer.ShimmerHost
 import com.blazify.music.ui.menu.YouTubeAlbumMenu
@@ -301,6 +303,8 @@ fun YouTubeBrowseScreen(
                 val cardWidth = LocalConfiguration.current.screenWidthDp.dp * 0.42f
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 6.dp),
+                    // The square cover is as tall as the card is wide, less its padding.
+                    modifier = Modifier.heightIn(min = gridRowHeight(items, thumbnailHeight = cardWidth - 24.dp)),
                 ) {
                     items(
                         items = items.distinctBy { it.id },

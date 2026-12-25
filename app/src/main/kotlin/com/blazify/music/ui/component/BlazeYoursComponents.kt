@@ -100,6 +100,17 @@ fun BlazeSectionHeader(
     }
 }
 
+/** [cardRowHeight] for a row of [BlazeMusicCard]. [hasSubtitle] is whether any card in it has one. */
+@Composable
+fun blazeMusicRowHeight(hasSubtitle: Boolean = true): Dp =
+    cardRowHeight(
+        fixed = 140.dp + 8.dp + (if (hasSubtitle) 2.dp else 0.dp) + 4.dp,
+        // The theme's styles of the same sizes as the card's own 14sp and 12sp.
+        title = MaterialTheme.typography.bodyMedium,
+        subtitle = MaterialTheme.typography.bodySmall,
+        subtitleLines = if (hasSubtitle) 1 else 0,
+    )
+
 /**
  * Square (or circular) 140dp artwork card with title + subtitle, used for the
  * Recently Played / Recommended / Favorite Artists rails.

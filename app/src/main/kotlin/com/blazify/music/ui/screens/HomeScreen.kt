@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -86,7 +87,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -120,14 +120,10 @@ import com.blazify.music.LocalPlayerConnection
 import com.blazify.music.R
 import com.blazify.music.constants.AppBarHeight
 import com.blazify.music.constants.AutoRadioQueueKey
-import com.blazify.music.constants.GridItemSize
-import com.blazify.music.constants.GridItemsSizeKey
-import com.blazify.music.constants.GridThumbnailHeight
 import com.blazify.music.constants.InnerTubeCookieKey
 import com.blazify.music.constants.ListItemHeight
 import com.blazify.music.constants.ListThumbnailSize
 import com.blazify.music.constants.RandomizeHomeOrderKey
-import com.blazify.music.constants.SmallGridThumbnailHeight
 import com.blazify.music.constants.ThumbnailCornerRadius
 import com.blazify.music.db.entities.Album
 import com.blazify.music.db.entities.Artist
@@ -161,6 +157,7 @@ import com.blazify.music.ui.component.SongListItem
 import com.blazify.music.ui.component.SpeedDialGridItem
 import com.blazify.music.ui.component.YouTubeGridItem
 import com.blazify.music.ui.component.YouTubeListItem
+import com.blazify.music.ui.component.gridRowHeight
 import com.blazify.music.ui.component.shimmer.GridItemPlaceHolder
 import com.blazify.music.ui.component.shimmer.ShimmerHost
 import com.blazify.music.ui.component.shimmer.TextPlaceholder
@@ -177,7 +174,6 @@ import com.blazify.music.utils.LocalMusic
 import com.blazify.music.utils.joinByBullet
 import com.blazify.music.utils.joinToArtistString
 import com.blazify.music.utils.makeTimeString
-import com.blazify.music.utils.rememberEnumPreference
 import com.blazify.music.utils.rememberPreference
 import com.blazify.music.viewmodels.CommunityPlaylistItem
 import com.blazify.music.ui.screens.search.SEARCH_FOCUS_ON_OPEN
@@ -835,8 +831,6 @@ fun HomeScreen(
     var randomizeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     val lazylistState = rememberLazyListState()
-    val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
-    val currentGridHeight = if (gridItemSize == GridItemSize.BIG) GridThumbnailHeight else SmallGridThumbnailHeight
     val backStackEntry by navController.currentBackStackEntryAsState()
     val scrollToTop =
         backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsStateWithLifecycle()
@@ -1480,6 +1474,7 @@ fun HomeScreen(
                                     WindowInsets.systemBars
                                         .only(WindowInsetsSides.Horizontal)
                                         .asPaddingValues(),
+                                modifier = Modifier.heightIn(min = gridRowHeight(savedPodcastShows)),
                             ) {
                                 items(savedPodcastShows.distinctBy { it.id }, key = { "home_saved_podcast_${it.id}" }) { podcast ->
                                     ytGridItem(podcast)
@@ -1505,6 +1500,7 @@ fun HomeScreen(
                                     WindowInsets.systemBars
                                         .only(WindowInsetsSides.Horizontal)
                                         .asPaddingValues(),
+                                modifier = Modifier.heightIn(min = gridRowHeight(episodesForLater)),
                             ) {
                                 items(episodesForLater.distinctBy { it.id }, key = { "home_episode_later_${it.id}" }) { episode ->
                                     ytGridItem(episode)
@@ -1528,6 +1524,7 @@ fun HomeScreen(
                                     WindowInsets.systemBars
                                         .only(WindowInsetsSides.Horizontal)
                                         .asPaddingValues(),
+                                modifier = Modifier.heightIn(min = gridRowHeight(featuredPodcasts)),
                             ) {
                                 items(featuredPodcasts.distinctBy { it.id }, key = { "home_featured_podcast_${it.id}" }) { podcast ->
                                     ytGridItem(podcast)
@@ -1610,6 +1607,7 @@ fun HomeScreen(
                                         WindowInsets.systemBars
                                             .only(WindowInsetsSides.Horizontal)
                                             .asPaddingValues(),
+                                    modifier = Modifier.heightIn(min = gridRowHeight(sectionData.items)),
                                 ) {
                                     items(sectionData.items.distinctBy { it.id }, key = { "home_chip_section_${it.id}" }) { item ->
                                         ytGridItem(item)
@@ -2206,17 +2204,7 @@ fun HomeScreen(
                                         modifier =
                                             Modifier
                                                 .fillMaxWidth()
-                                                .height(
-                                                    (
-                                                        currentGridHeight +
-                                                            with(LocalDensity.current) {
-                                                                MaterialTheme.typography.bodyLarge.lineHeight
-                                                                    .toDp() * 2 +
-                                                                    MaterialTheme.typography.bodyMedium.lineHeight
-                                                                        .toDp() * 2
-                                                            }
-                                                    ) * rows,
-                                                ),
+                                                .height(gridRowHeight() * rows),
                                     ) {
                                         items(keepListening.distinctBy { it.id }, key = { "home_keep_listening_${it.id}" }) {
                                             localGridItem(it)
@@ -2272,6 +2260,7 @@ fun HomeScreen(
                                             WindowInsets.systemBars
                                                 .only(WindowInsetsSides.Horizontal)
                                                 .asPaddingValues(),
+                                        modifier = Modifier.heightIn(min = gridRowHeight(accountPlaylists)),
                                     ) {
                                         items(
                                             items = accountPlaylists.distinctBy { it.id },
@@ -2456,6 +2445,7 @@ fun HomeScreen(
                                             WindowInsets.systemBars
                                                 .only(WindowInsetsSides.Horizontal)
                                                 .asPaddingValues(),
+                                        modifier = Modifier.heightIn(min = gridRowHeight(recommendation.items)),
                                     ) {
                                         items(recommendation.items.distinctBy { it.id }, key = { "home_similar_${it.id}" }) { item ->
                                             ytGridItem(item)
@@ -2636,6 +2626,7 @@ fun HomeScreen(
                                                 WindowInsets.systemBars
                                                     .only(WindowInsetsSides.Horizontal)
                                                     .asPaddingValues(),
+                                            modifier = Modifier.heightIn(min = gridRowHeight(sectionData.items)),
                                         ) {
                                             items(
                                                 items = sectionData.items.distinctBy { it.id },
