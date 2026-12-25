@@ -12,6 +12,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,11 +39,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.PaddingValues
+import kotlin.math.floor
 
 // Enhanced Action Button - Material 3 Expressive Design
 @Composable
@@ -232,35 +235,75 @@ fun NewActionRow(
     actions: List<NewAction>,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp),
-        modifier = modifier,
-    ) {
-        items(actions.size) { index ->
-            val action = actions[index]
-            NewActionButton(
-                icon = action.icon,
-                text = action.text,
-                onClick = action.onClick,
-                modifier = Modifier.width(108.dp),
-                enabled = action.enabled,
-                backgroundColor =
-                    if (action.backgroundColor != Color.Unspecified) {
-                        action.backgroundColor
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                contentColor =
-                    if (action.contentColor != Color.Unspecified) {
-                        action.contentColor
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            )
+    BoxWithConstraints(modifier = modifier) {
+        val tileWidth = actionTileWidth(rowWidth = maxWidth, count = actions.size)
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(ACTION_TILE_GAP),
+            contentPadding = PaddingValues(horizontal = ACTION_ROW_PADDING),
+        ) {
+            items(actions.size) { index ->
+                val action = actions[index]
+                NewActionButton(
+                    icon = action.icon,
+                    text = action.text,
+                    onClick = action.onClick,
+                    modifier = Modifier.width(tileWidth),
+                    enabled = action.enabled,
+                    backgroundColor =
+                        if (action.backgroundColor != Color.Unspecified) {
+                            action.backgroundColor
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                    contentColor =
+                        if (action.contentColor != Color.Unspecified) {
+                            action.contentColor
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
         }
     }
 }
+
+/**
+ * How wide a tile of [NewActionRow] is, so that a row with more tiles than fit shows whole
+ * ones and a piece of the next.
+ *
+ * At a fixed 108 dp a phone 384 dp wide showed three tiles with only 8 dp of the third cut
+ * off. It passed for a whole tile and for the last one, and nothing said that View artist
+ * and Start radio were a swipe away. Tiles that all fit keep the 108 dp.
+ */
+internal fun actionTileWidth(
+    rowWidth: Dp,
+    count: Int,
+): Dp {
+    val allTiles = ACTION_ROW_PADDING * 2 + ACTION_TILE_WIDTH * count + ACTION_TILE_GAP * (count - 1)
+    if (allTiles <= rowWidth) return ACTION_TILE_WIDTH
+
+    // With nothing left to swipe to there is no piece to show, and the tiles take the whole row.
+    fun widthOf(tiles: Int): Dp {
+        val end = if (tiles < count) ACTION_TILE_PEEK else ACTION_ROW_PADDING - ACTION_TILE_GAP
+        return (rowWidth - ACTION_ROW_PADDING - end) / tiles - ACTION_TILE_GAP
+    }
+
+    // The tiles that would be at least half in view at 108 dp stay in view, whole. One fewer
+    // when that makes them too narrow for their labels.
+    val inView =
+        floor((rowWidth - ACTION_ROW_PADDING + ACTION_TILE_GAP + ACTION_TILE_WIDTH / 2) / (ACTION_TILE_WIDTH + ACTION_TILE_GAP))
+            .toInt()
+    val whole = (inView downTo 2).firstOrNull { widthOf(it) >= MIN_ACTION_TILE_WIDTH } ?: 1
+    return widthOf(whole)
+}
+
+private val ACTION_TILE_WIDTH = 108.dp
+private val MIN_ACTION_TILE_WIDTH = ACTION_TILE_WIDTH * .8f
+private val ACTION_TILE_GAP = 12.dp
+
+// Any less and only the rounded corner of the next tile would show.
+private val ACTION_TILE_PEEK = 20.dp
+private val ACTION_ROW_PADDING = 4.dp
 
 // Enhanced Action Data Class
 data class NewAction(
