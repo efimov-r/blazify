@@ -64,12 +64,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.blazify.innertube.models.AlbumItem
 import com.blazify.innertube.models.ArtistItem
 import com.blazify.music.R
+import com.blazify.music.ui.component.cardRowHeight
 import com.blazify.music.ui.utils.resize
 import com.blazify.music.viewmodels.YouAndArtist
 import java.text.NumberFormat
@@ -729,6 +731,15 @@ fun splitAttribution(text: AnnotatedString): Pair<AnnotatedString, AnnotatedStri
     while (end > 0 && body.text[end - 1].isWhitespace()) end--
     return body.subSequence(0, end) to text.subSequence(at, text.length)
 }
+
+/** [cardRowHeight] for a row of [ArtistVideoCard]. */
+@Composable
+fun artistVideoRowHeight(): Dp =
+    cardRowHeight(
+        fixed = 220.dp * 9 / 16 + 6.dp + 4.dp,
+        title = MaterialTheme.typography.bodyMedium,
+        subtitle = MaterialTheme.typography.bodySmall,
+    )
 
 /** A music video as a wide 16:9 card: picture with its length, title, and who it is by. */
 @OptIn(ExperimentalFoundationApi::class)

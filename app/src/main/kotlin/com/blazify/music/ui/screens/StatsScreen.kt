@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -86,6 +87,7 @@ import com.blazify.music.ui.component.LocalMenuState
 import com.blazify.music.ui.component.LocalSongsGrid
 import com.blazify.music.ui.component.NavigationTitle
 import com.blazify.music.ui.component.PlaylistGridItem
+import com.blazify.music.ui.component.gridRowHeight
 import com.blazify.music.ui.component.TimeTransfer
 import com.blazify.music.ui.menu.AlbumMenu
 import com.blazify.music.ui.menu.ArtistMenu
@@ -408,7 +410,7 @@ fun StatsScreen(
                 item(key = "mostPeriodPlaylists") {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 4.dp),
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier.heightIn(min = gridRowHeight(subtitleLines = 1)).animateItem(),
                     ) {
                         itemsIndexed(
                             items = visibleStatsPlaylists,
@@ -451,7 +453,7 @@ fun StatsScreen(
                     )
 
                     LazyRow(
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier.heightIn(min = gridRowHeight(subtitleLines = 1)).animateItem(),
                     ) {
                         itemsIndexed(
                             items = mostPlayedSongsStats,
@@ -517,7 +519,7 @@ fun StatsScreen(
                     )
 
                     LazyRow(
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier.heightIn(min = gridRowHeight(subtitleLines = 1)).animateItem(),
                     ) {
                         itemsIndexed(
                             items = mostPlayedArtists,
@@ -567,7 +569,7 @@ fun StatsScreen(
 
                     if (mostPlayedAlbums.isNotEmpty()) {
                         LazyRow(
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier.heightIn(min = gridRowHeight(subtitleLines = 1)).animateItem(),
                         ) {
                             itemsIndexed(
                                 items = mostPlayedAlbums,

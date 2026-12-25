@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,6 +57,7 @@ import com.blazify.music.ui.component.BlazeMusicCard
 import com.blazify.music.ui.component.BlazePlaylistCard
 import com.blazify.music.ui.component.BlazePlaylistPalette
 import com.blazify.music.ui.component.BlazeSectionHeader
+import com.blazify.music.ui.component.blazeMusicRowHeight
 import com.blazify.music.viewmodels.YoursViewModel
 
 private const val LONG_RATIO = 2.9f
@@ -352,6 +354,7 @@ fun BlazeLibraryHome(
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.heightIn(min = blazeMusicRowHeight(hasSubtitle = artists.any { it.songCount > 0 })),
                 ) {
                     items(artists, key = { it.id }) { artist ->
                         BlazeMusicCard(

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -95,6 +96,7 @@ import com.blazify.music.ui.component.LocalMenuState
 import com.blazify.music.ui.component.NavigationTitle
 import com.blazify.music.ui.component.SongListItem
 import com.blazify.music.ui.component.YouTubeGridItem
+import com.blazify.music.ui.component.gridRowHeight
 import com.blazify.music.ui.menu.AlbumMenu
 import com.blazify.music.ui.menu.SelectionSongMenu
 import com.blazify.music.ui.menu.SongMenu
@@ -442,6 +444,7 @@ fun AlbumScreen(
                 item(key = "other_versions_list") {
                     LazyRow(
                         contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
+                        modifier = Modifier.heightIn(min = gridRowHeight(otherVersions)),
                     ) {
                         items(
                             items = otherVersions.distinctBy { it.id },
