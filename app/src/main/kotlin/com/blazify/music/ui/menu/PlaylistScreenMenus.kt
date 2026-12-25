@@ -13,9 +13,14 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import com.blazify.music.ui.component.BlazeDownloadLoader
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -259,6 +264,7 @@ fun LocalPlaylistMenu(
         }
 
     Material3MenuGroup(items = menuItems)
+    MenuBottomSpace()
 
     if (showExportDialog) {
         ExportDialog(
@@ -433,6 +439,7 @@ fun AutoPlaylistMenu(
                 downloadMenuItem.takeIf { canDownload },
             ),
     )
+    MenuBottomSpace()
 
     if (showExportDialog) {
         // Convert Song objects to a format that PlaylistExporter can handle
@@ -599,6 +606,13 @@ fun TopPlaylistMenu(
                 downloadMenuItem,
             ),
     )
+    MenuBottomSpace()
+}
+
+/** The room the other menus leave at the end of their lists, so the last row clears the navigation bar. */
+@Composable
+private fun MenuBottomSpace() {
+    Spacer(Modifier.height(8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()))
 }
 
 private fun shareExportFile(
@@ -763,4 +777,5 @@ fun CachePlaylistMenu(
                 downloadMenuItem,
             ),
     )
+    MenuBottomSpace()
 }
