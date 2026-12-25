@@ -152,7 +152,9 @@ import com.blazify.music.ui.component.NavigationTitle
 import com.blazify.music.ui.component.SongListItem
 import com.blazify.music.ui.component.YouTubeGridItem
 import com.blazify.music.ui.component.YouTubeListItem
+import com.blazify.music.ui.component.belowStatusBar
 import com.blazify.music.ui.component.gridRowHeight
+import com.blazify.music.ui.component.sheetProperties
 import com.blazify.music.ui.component.shimmer.ButtonPlaceholder
 import com.blazify.music.ui.component.shimmer.ListItemPlaceHolder
 import com.blazify.music.ui.component.shimmer.ShimmerHost
@@ -1500,8 +1502,11 @@ private fun ArtistAboutSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.belowStatusBar(),
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        properties = sheetProperties(MaterialTheme.colorScheme.onSurface),
     ) {
         Column(
             modifier =
@@ -1509,7 +1514,8 @@ private fun ArtistAboutSheet(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp),
+                    // Inside the scroll, so a long text runs on behind the navigation bar.
+                    .padding(bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (thumbnail != null) {

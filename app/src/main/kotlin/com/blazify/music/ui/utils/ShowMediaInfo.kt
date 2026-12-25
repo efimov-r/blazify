@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -72,8 +73,6 @@ fun getLoudnessLevelLabel(loudnessLevel: LoudnessLevel): String {
 fun ShowMediaInfo(videoId: String) {
     if (videoId.isBlank() || videoId.isEmpty()) return
 
-    val windowInsets = WindowInsets.systemBars
-
     var info by remember {
         mutableStateOf<MediaInfo?>(null)
     }
@@ -112,11 +111,10 @@ fun ShowMediaInfo(videoId: String) {
 
     LazyColumn(
         state = rememberLazyListState(),
+        contentPadding = PaddingValues(
+            bottom = 16.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+        ),
         modifier = Modifier
-            .padding(
-                windowInsets
-                    .asPaddingValues()
-            )
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {

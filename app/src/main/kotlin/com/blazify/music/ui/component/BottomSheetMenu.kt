@@ -6,21 +6,24 @@
 
 package com.blazify.music.ui.component
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.contentColorFor
@@ -37,9 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 
 val LocalMenuState = compositionLocalOf { MenuState() }
 
@@ -61,6 +67,34 @@ class MenuState(
     }
 }
 
+/**
+ * Stops a bottom sheet just under the status bar when it is pulled all the way up. Left to
+ * itself the sheet runs on to the top of the screen and only its content stays below the bar,
+ * so the handle sat well under the edge it belongs to and the player showed in the corners.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Modifier.belowStatusBar(): Modifier =
+    windowInsetsPadding(BottomSheetDefaults.modalWindowInsets.only(WindowInsetsSides.Top))
+
+/**
+ * Keeps the clock and the icons of the status bar the way the screen under the sheet has them.
+ * A sheet picks them to suit its own colour, but with [belowStatusBar] it is never behind them:
+ * over the player in the light theme they turned dark on dark.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun sheetProperties(contentColor: Color): ModalBottomSheetProperties {
+    val window = (LocalContext.current as? Activity)?.window
+    val lightSheet = contentColor.luminance() <= 0.5f
+    return ModalBottomSheetProperties(
+        isAppearanceLightStatusBars =
+            window?.let { WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars }
+                ?: lightSheet,
+        isAppearanceLightNavigationBars = lightSheet,
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnimatedBottomSheet(
@@ -75,8 +109,10 @@ fun AnimatedBottomSheet(
     tonalElevation: Dp = 0.dp,
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
-    contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
-    properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,
+    contentWindowInsets: @Composable () -> WindowInsets = {
+        BottomSheetDefaults.modalWindowInsets.only(WindowInsetsSides.Bottom)
+    },
+    properties: ModalBottomSheetProperties = sheetProperties(contentColor),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var lastContent by remember { mutableStateOf(content) }
@@ -101,7 +137,7 @@ fun AnimatedBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.belowStatusBar(),
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         shape = shape,
@@ -144,6 +180,9 @@ fun BottomSheetMenu(
                     .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
             )
         },
+        // The menus leave room for the navigation bar at the end of their own lists. Left here
+        // as well, it cut the list off above the edge of the screen, with an empty strip below.
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         modifier = modifier.fillMaxHeight()
     ) {
         Column(

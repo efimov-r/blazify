@@ -7,6 +7,8 @@
 package com.blazify.music.ui.screens.settings
 
 import com.blazify.music.ui.component.BlazeLoader
+import com.blazify.music.ui.component.belowStatusBar
+import com.blazify.music.ui.component.sheetProperties
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -104,9 +106,14 @@ fun ChangelogScreen(
         derivedStateOf { sheetState.targetValue != SheetValue.Hidden }
     }
 
+    val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.belowStatusBar(),
         sheetState = sheetState,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        properties = sheetProperties(MaterialTheme.colorScheme.onSurface),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = { BottomSheetDefaults.DragHandle() }
@@ -117,7 +124,7 @@ fun ChangelogScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(bottom = 80.dp)
+                contentPadding = PaddingValues(bottom = 80.dp + navigationBarHeight)
             ) {
                 item {
                     Text(
@@ -198,6 +205,7 @@ fun ChangelogScreen(
                 exit = fadeOut() + slideOutVertically { it },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    .padding(bottom = navigationBarHeight)
                     .padding(16.dp)
             ) {
                 val githubReleasesUrl = stringResource(R.string.github_releases_url)
