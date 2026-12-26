@@ -91,7 +91,6 @@ import androidx.compose.ui.util.fastSumBy
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import timber.log.Timber
-import androidx.media3.common.Player
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
@@ -116,6 +115,7 @@ import com.blazify.music.ui.component.DraggableScrollbar
 import com.blazify.music.ui.component.EmptyPlaceholder
 import com.blazify.music.ui.component.HideOnScrollFAB
 import com.blazify.music.ui.component.IconButton
+import com.blazify.music.ui.component.ListPlayButton
 import com.blazify.music.ui.component.LocalMenuState
 import com.blazify.music.ui.component.SongListItem
 import com.blazify.music.ui.component.SortHeader
@@ -902,16 +902,6 @@ private fun AutoPlaylistHeader(
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val context = LocalContext.current
-    val isPlaying by playerConnection.isEffectivelyPlaying.collectAsStateWithLifecycle()
-    val playbackState by playerConnection.playbackState.collectAsStateWithLifecycle()
-    val queueTitle by playerConnection.queueTitle.collectAsStateWithLifecycle()
-    val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
-    // The queue keeps this list's name after its songs run out and similar ones
-    // carry on, so the name alone would leave Pause here while a song that is
-    // not in the list plays.
-    val hasCurrentSong = remember(songs, mediaMetadata) { songs.any { it.id == mediaMetadata?.id } }
-    // A list that played to its end has nothing to resume: Play starts it again.
-    val isCurrentQueue = queueTitle == name && hasCurrentSong && playbackState != Player.STATE_ENDED
 
     Column(
         modifier =
@@ -1042,36 +1032,18 @@ private fun AutoPlaylistHeader(
             }
 
             // Play Button - Larger primary circular button
-            Surface(
-                onClick = {
-                    if (isCurrentQueue) {
-                        playerConnection.togglePlayPause()
-                    } else {
-                        playerConnection.playQueue(
-                            ListQueue(
-                                title = name,
-                                items = songs.map { it.toMediaItem() },
-                            ),
-                        )
-                    }
-                },
-                color = MaterialTheme.colorScheme.primary,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                modifier = Modifier.size(72.dp),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    val showPause = isCurrentQueue && isPlaying
-                    Icon(
-                        painter = painterResource(if (showPause) R.drawable.pause else R.drawable.play),
-                        contentDescription = stringResource(if (showPause) R.string.pause else R.string.play),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(32.dp),
+            ListPlayButton(
+                title = name,
+                songIds = remember(songs) { songs.map { it.id } },
+                onPlay = {
+                    playerConnection.playQueue(
+                        ListQueue(
+                            title = name,
+                            items = songs.map { it.toMediaItem() },
+                        ),
                     )
-                }
-            }
+                },
+            )
 
             // Menu Button - Smaller secondary button
             Surface(

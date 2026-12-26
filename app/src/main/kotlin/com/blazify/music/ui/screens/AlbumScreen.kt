@@ -296,7 +296,9 @@ fun AlbumScreen(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     CollectionActionRow(
-                        liked = albumWithSongs.album.bookmarkedAt != null,
+                        title = albumWithSongs.album.title,
+                        songIds = remember(albumWithSongs) { albumWithSongs.songs.map { it.id } },
+                        liked =albumWithSongs.album.bookmarkedAt != null,
                         onLike = {
                             database.query {
                                 update(albumWithSongs.album.toggleLike())

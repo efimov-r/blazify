@@ -669,7 +669,9 @@ private fun OnlinePlaylistHeader(
         val downloadUtil = LocalDownloadUtil.current
         val downloads by downloadUtil.downloads.collectAsStateWithLifecycle()
         CollectionActionRow(
-            liked = dbPlaylist?.playlist?.bookmarkedAt != null,
+            title = playlist.title,
+            songIds = remember(songs) { songs.map { it.id } },
+            liked =dbPlaylist?.playlist?.bookmarkedAt != null,
             onLike = {
             if (dbPlaylist != null) {
                 database.transaction {

@@ -53,9 +53,14 @@ private val PlayButton = 68.dp
  * where downloading does not apply (a podcast, an empty list). While the list
  * is downloading, the spinner can be tapped to stop it through [onStopDownload];
  * songs that already finished stay on the phone.
+ *
+ * [title] and [songIds] tell Play whether this list is the one playing, see
+ * [ListPlayButton].
  */
 @Composable
 fun CollectionActionRow(
+    title: String,
+    songIds: List<String>,
     liked: Boolean,
     onLike: () -> Unit,
     downloadState: Int?,
@@ -121,22 +126,13 @@ fun CollectionActionRow(
             Spacer(Modifier.size(SideButton))
         }
 
-        Surface(
-            onClick = onPlay,
-            color = MaterialTheme.colorScheme.primary,
-            shape = CircleShape,
+        ListPlayButton(
+            title = title,
+            songIds = songIds,
+            onPlay = onPlay,
+            size = PlayButton,
             shadowElevation = 6.dp,
-            modifier = Modifier.size(PlayButton),
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(
-                    painter = painterResource(R.drawable.play),
-                    contentDescription = stringResource(R.string.play),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(32.dp),
-                )
-            }
-        }
+        )
 
         if (onShuffle != null) {
             RoundButton(
