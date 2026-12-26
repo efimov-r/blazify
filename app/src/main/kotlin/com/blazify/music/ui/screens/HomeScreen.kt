@@ -161,6 +161,7 @@ import com.blazify.music.ui.component.SongListItem
 import com.blazify.music.ui.component.SpeedDialGridItem
 import com.blazify.music.ui.component.YouTubeGridItem
 import com.blazify.music.ui.component.YouTubeListItem
+import com.blazify.music.ui.component.isListInPlayer
 import com.blazify.music.ui.component.shimmer.GridItemPlaceHolder
 import com.blazify.music.ui.component.shimmer.ShimmerHost
 import com.blazify.music.ui.component.shimmer.TextPlaceholder
@@ -245,6 +246,12 @@ fun CommunityPlaylistCard(
 
     val dbPlaylist by database.playlistByBrowseId(item.playlist.id).collectAsStateWithLifecycle(initialValue = null)
     val isBookmarked = dbPlaylist?.playlist?.bookmarkedAt != null
+
+    val isPlaying = playerConnection?.isEffectivelyPlaying?.collectAsStateWithLifecycle()?.value == true
+    // The card knows only the first songs of the playlist, so looking the current one up in them
+    // would bring Play back a few songs in: here the queue's name alone has to do.
+    val isInPlayer = isListInPlayer(title = item.playlist.title, hasCurrentSong = true)
+    val showPause = isInPlayer && isPlaying
 
     Card(
         modifier =
@@ -411,8 +418,12 @@ fun CommunityPlaylistCard(
                 IconButton(
                     onClick = {
                         if (!isListenTogetherGuest) {
-                            item.playlist.playEndpoint?.let {
-                                playerConnection?.playQueue(YouTubeQueue(it))
+                            if (isInPlayer) {
+                                playerConnection?.togglePlayPause()
+                            } else {
+                                item.playlist.playEndpoint?.let {
+                                    playerConnection?.playQueue(YouTubeQueue(it))
+                                }
                             }
                         }
                     },
@@ -422,8 +433,8 @@ fun CommunityPlaylistCard(
                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_widget_play),
-                        contentDescription = null,
+                        painter = painterResource(if (showPause) R.drawable.ic_widget_pause else R.drawable.ic_widget_play),
+                        contentDescription = stringResource(if (showPause) R.string.pause else R.string.play),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(24.dp),
                     )
