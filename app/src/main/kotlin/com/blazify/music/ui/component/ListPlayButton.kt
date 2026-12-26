@@ -27,12 +27,30 @@ import com.blazify.music.LocalPlayerConnection
 import com.blazify.music.R
 
 /**
+ * Whether the player holds the queue that a list's own Play started, playing or
+ * paused. [title] is the name that Play gives the queue: a song of the list that
+ * was started from somewhere else does not count.
+ *
+ * The queue keeps the list's name after its songs run out and similar ones carry
+ * on, so [hasCurrentSong] has to say whether the song on now belongs to the list.
+ */
+@Composable
+fun isListInPlayer(
+    title: String,
+    hasCurrentSong: Boolean,
+): Boolean {
+    val playerConnection = LocalPlayerConnection.current ?: return false
+    val playbackState by playerConnection.playbackState.collectAsStateWithLifecycle()
+    val queueTitle by playerConnection.queueTitle.collectAsStateWithLifecycle()
+    // A list that played to its end has nothing to resume: Play starts it again.
+    return queueTitle == title && hasCurrentSong && playbackState != Player.STATE_ENDED
+}
+
+/**
  * The big round button under the cover of a playlist or an album. While the
  * list plays it shows Pause, and after a pause it carries on from the same
- * place; otherwise it starts the list through [onPlay].
- *
- * [title] is the name [onPlay] gives the queue. A song of the list that was
- * started from somewhere else leaves Play here: only the list's own queue counts.
+ * place; otherwise it starts the list through [onPlay], which has to name the
+ * queue [title].
  */
 @Composable
 fun ListPlayButton(
@@ -45,19 +63,13 @@ fun ListPlayButton(
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsStateWithLifecycle()
-    val playbackState by playerConnection.playbackState.collectAsStateWithLifecycle()
-    val queueTitle by playerConnection.queueTitle.collectAsStateWithLifecycle()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
-    // The queue keeps this list's name after its songs run out and similar ones
-    // carry on, so the name alone would leave Pause here while a song that is
-    // not in the list plays.
     val hasCurrentSong = remember(songIds, mediaMetadata) { songIds.any { it == mediaMetadata?.id } }
-    // A list that played to its end has nothing to resume: Play starts it again.
-    val isCurrentQueue = queueTitle == title && hasCurrentSong && playbackState != Player.STATE_ENDED
-    val showPause = isCurrentQueue && isPlaying
+    val isInPlayer = isListInPlayer(title, hasCurrentSong)
+    val showPause = isInPlayer && isPlaying
 
     Surface(
-        onClick = { if (isCurrentQueue) playerConnection.togglePlayPause() else onPlay() },
+        onClick = { if (isInPlayer) playerConnection.togglePlayPause() else onPlay() },
         color = MaterialTheme.colorScheme.primary,
         shape = CircleShape,
         shadowElevation = shadowElevation,
