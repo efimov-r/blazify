@@ -154,6 +154,7 @@ import com.blazify.music.ui.component.YouTubeGridItem
 import com.blazify.music.ui.component.YouTubeListItem
 import com.blazify.music.ui.component.belowStatusBar
 import com.blazify.music.ui.component.gridRowHeight
+import com.blazify.music.ui.component.isListInPlayer
 import com.blazify.music.ui.component.sheetProperties
 import com.blazify.music.ui.component.shimmer.ButtonPlaceholder
 import com.blazify.music.ui.component.shimmer.ListItemPlaceHolder
@@ -286,6 +287,19 @@ fun ArtistScreen(
                 ?.filter { it.year != null }
                 ?.maxByOrNull { it.year!! }
         }
+
+    // Their songs are only fetched when Play is tapped, so there is no list here to look the
+    // current song up in: it belongs to the artist's queue when it is by the artist.
+    val isArtistInPlayer =
+        isListInPlayer(
+            title = artistName,
+            hasCurrentSong = mediaMetadata?.artists?.any { it.id == viewModel.artistId || it.name == artistName } == true,
+        )
+    val isReleaseInPlayer =
+        isListInPlayer(
+            title = latestRelease?.title.orEmpty(),
+            hasCurrentSong = latestRelease != null && mediaMetadata?.album?.id == latestRelease.id,
+        )
     val distinctSections =
         remember(artistPage?.sections) {
             artistPage?.sections?.map { section -> section.copy(items = section.items.distinctBy { it.id }) }.orEmpty()
@@ -491,10 +505,33 @@ fun ArtistScreen(
                 (showLocal && librarySongs.isNotEmpty()) ||
                     (!showLocal && (topSongs.isNotEmpty() || artistPage?.artist?.shuffleEndpoint != null))
             )
+        // The wide Play and the small one in the bar. "Play all" by the songs always starts them.
+        val onPlay: (() -> Unit)? =
+            when {
+                !canPlayAll -> null
+                isArtistInPlayer -> playerConnection::togglePlayPause
+                else -> playAll
+            }
         val onShuffle: (() -> Unit)? =
             if (!showLocal && !isGuest) artistPage?.artist?.shuffleEndpoint?.let { endpoint -> { playerConnection.playQueue(YouTubeQueue(endpoint)) } } else null
         val onRadio: (() -> Unit)? =
             if (!showLocal && !isGuest) artistPage?.artist?.radioEndpoint?.let { endpoint -> { playerConnection.playQueue(YouTubeQueue(endpoint)) } } else null
+        // One of their songs goes on through the rest of them: its own link says so, as in the full
+        // list. The bare id would start a mix with other artists, which is still what a video gets.
+        val playSong: (SongItem) -> Unit = { song ->
+            // The saved copy of the page, shown until YouTube answers, has no such links, but it
+            // does know the list the top songs come from.
+            val topSongsList =
+                songSection?.moreEndpoint?.browseId
+                    ?.takeIf { it.startsWith("VL") && topSongs.any { top -> top.id == song.id } }
+                    ?.removePrefix("VL")
+            playerConnection.playQueue(
+                YouTubeQueue(
+                    song.endpoint ?: WatchEndpoint(videoId = song.id, playlistId = topSongsList),
+                    song.toMediaMetadata(),
+                ),
+            )
+        }
         val playFavourites: () -> Unit = {
             coroutineScope.launch {
                 val songs = viewModel.favouriteSongs()
@@ -700,7 +737,8 @@ fun ArtistScreen(
                                     onFollow = viewModel::toggleChannelSubscription,
                                     subscribers = if (showLocal) null else subscribers,
                                     monthly = if (showLocal) null else monthly,
-                                    onPlay = if (canPlayAll) playAll else null,
+                                    showPause = isArtistInPlayer && isPlaying,
+                                    onPlay = onPlay,
                                     onShuffle = onShuffle,
                                     onRadio = onRadio,
                                 )
@@ -718,8 +756,14 @@ fun ArtistScreen(
                             is PageRow.Latest ->
                                 LatestReleaseCard(
                                     release = row.album,
+                                    showPause = isReleaseInPlayer && isPlaying,
                                     onClick = { navController.navigate("album/${row.album.id}") },
-                                    onPlay = if (isGuest) null else { { playAlbum(row.album) } },
+                                    onPlay =
+                                        when {
+                                            isGuest -> null
+                                            isReleaseInPlayer -> playerConnection::togglePlayPause
+                                            else -> { { playAlbum(row.album) } }
+                                        },
                                     modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp),
                                 )
 
@@ -756,7 +800,7 @@ fun ArtistScreen(
                                                         if (song.id == mediaMetadata?.id) {
                                                             playerConnection.togglePlayPause()
                                                         } else {
-                                                            playerConnection.playQueue(YouTubeQueue(WatchEndpoint(videoId = song.id), song.toMediaMetadata()))
+                                                            playSong(song)
                                                         }
                                                     }
                                                 },
@@ -831,7 +875,10 @@ fun ArtistScreen(
                                             ArtistVideoCard(
                                                 video = video,
                                                 isActive = video.id == mediaMetadata?.id,
-                                                onClick = { openYTItem(video) },
+                                                isPlaying = isPlaying,
+                                                onClick = {
+                                                    if (video.id == mediaMetadata?.id) playerConnection.togglePlayPause() else openYTItem(video)
+                                                },
                                                 onLongClick = { showYTItemMenu(video) },
                                             )
                                         }
@@ -1002,7 +1049,8 @@ fun ArtistScreen(
                         },
                     onShare = if (artistName.isNotEmpty()) shareCard else null,
                     onMore = if (artistName.isNotEmpty()) showPageMenu else null,
-                    onPlay = if (canPlayAll) playAll else null,
+                    showPause = isArtistInPlayer && isPlaying,
+                    onPlay = onPlay,
                 )
             }
         }
@@ -1049,8 +1097,7 @@ fun ArtistScreen(
                 onPlay = { hit, shown ->
                     if (!isGuest) {
                         when (hit) {
-                            is ArtistSearchHit.Online ->
-                                playerConnection.playQueue(YouTubeQueue(WatchEndpoint(videoId = hit.song.id), hit.song.toMediaMetadata()))
+                            is ArtistSearchHit.Online -> playSong(hit.song)
                             is ArtistSearchHit.Library -> {
                                 val library = shown.filterIsInstance<ArtistSearchHit.Library>()
                                 playerConnection.playQueue(
@@ -1189,6 +1236,7 @@ private fun ArtistHeader(
     onFollow: () -> Unit,
     subscribers: String?,
     monthly: String?,
+    showPause: Boolean,
     onPlay: (() -> Unit)?,
     onShuffle: (() -> Unit)?,
     onRadio: (() -> Unit)?,
@@ -1234,6 +1282,7 @@ private fun ArtistHeader(
                 modifier = Modifier.padding(top = 6.dp),
             )
             ArtistActionRow(
+                showPause = showPause,
                 onPlay = onPlay,
                 onShuffle = onShuffle,
                 onRadio = onRadio,
@@ -1304,6 +1353,7 @@ private fun ArtistTopBar(
     onSearch: (() -> Unit)?,
     onShare: (() -> Unit)?,
     onMore: (() -> Unit)?,
+    showPause: Boolean,
     onPlay: (() -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -1372,8 +1422,8 @@ private fun ArtistTopBar(
                                     .clickable(onClick = onPlay),
                         ) {
                             Icon(
-                                painterResource(R.drawable.play),
-                                contentDescription = stringResource(R.string.play),
+                                painterResource(if (showPause) R.drawable.pause else R.drawable.play),
+                                contentDescription = stringResource(if (showPause) R.string.pause else R.string.play),
                                 tint = scheme.onPrimary,
                                 modifier = Modifier.size(22.dp),
                             )

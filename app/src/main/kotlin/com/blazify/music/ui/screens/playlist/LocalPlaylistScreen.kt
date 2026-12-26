@@ -141,6 +141,7 @@ import com.blazify.music.ui.component.DraggableScrollbar
 import com.blazify.music.ui.component.EmptyPlaceholder
 import com.blazify.music.ui.component.ExpandableText
 import com.blazify.music.ui.component.IconButton
+import com.blazify.music.ui.component.ListPlayButton
 import com.blazify.music.ui.component.LocalMenuState
 import com.blazify.music.ui.component.OverlayEditButton
 import com.blazify.music.ui.component.SongListItem
@@ -1435,8 +1436,10 @@ fun LocalPlaylistHeader(
             }
 
             // Play Button - Larger primary circular button
-            Surface(
-                onClick = {
+            ListPlayButton(
+                title = playlist.playlist.name,
+                songIds = remember(songs) { songs.map { it.song.id } },
+                onPlay = {
                     playerConnection.playQueue(
                         ListQueue(
                             title = playlist.playlist.name,
@@ -1444,22 +1447,7 @@ fun LocalPlaylistHeader(
                         ),
                     )
                 },
-                color = MaterialTheme.colorScheme.primary,
-                shape = CircleShape,
-                modifier = Modifier.size(72.dp),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.play),
-                        contentDescription = stringResource(R.string.play),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-            }
+            )
 
             // Menu Button - Smaller secondary button
             Surface(

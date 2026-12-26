@@ -89,6 +89,7 @@ import com.blazify.music.playback.queues.ListQueue
 import com.blazify.music.ui.component.DraggableScrollbar
 import com.blazify.music.ui.component.EmptyPlaceholder
 import com.blazify.music.ui.component.IconButton
+import com.blazify.music.ui.component.ListPlayButton
 import com.blazify.music.ui.component.LocalMenuState
 import com.blazify.music.ui.component.SongListItem
 import com.blazify.music.ui.component.SortHeader
@@ -561,31 +562,18 @@ private fun CachePlaylistHeader(
             }
 
             // Play Button - Larger primary circular button
-            Surface(
-                onClick = {
+            ListPlayButton(
+                title = stringResource(R.string.cached_playlist),
+                songIds = remember(songs) { songs.map { it.id } },
+                onPlay = {
                     playerConnection.playQueue(
                         ListQueue(
                             title = context.getString(R.string.cached_playlist),
                             items = songs.map { it.toMediaItem() },
                         )
                     )
-                },
-                color = MaterialTheme.colorScheme.primary,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                modifier = Modifier.size(72.dp)
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.play),
-                        contentDescription = stringResource(R.string.play),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(32.dp)
-                    )
                 }
-            }
+            )
 
             // Menu Button - Smaller secondary button
             Surface(

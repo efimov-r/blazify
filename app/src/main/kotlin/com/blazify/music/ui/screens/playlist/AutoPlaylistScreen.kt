@@ -115,6 +115,7 @@ import com.blazify.music.ui.component.DraggableScrollbar
 import com.blazify.music.ui.component.EmptyPlaceholder
 import com.blazify.music.ui.component.HideOnScrollFAB
 import com.blazify.music.ui.component.IconButton
+import com.blazify.music.ui.component.ListPlayButton
 import com.blazify.music.ui.component.LocalMenuState
 import com.blazify.music.ui.component.SongListItem
 import com.blazify.music.ui.component.SortHeader
@@ -1031,8 +1032,10 @@ private fun AutoPlaylistHeader(
             }
 
             // Play Button - Larger primary circular button
-            Surface(
-                onClick = {
+            ListPlayButton(
+                title = name,
+                songIds = remember(songs) { songs.map { it.id } },
+                onPlay = {
                     playerConnection.playQueue(
                         ListQueue(
                             title = name,
@@ -1040,22 +1043,7 @@ private fun AutoPlaylistHeader(
                         ),
                     )
                 },
-                color = MaterialTheme.colorScheme.primary,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                modifier = Modifier.size(72.dp),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.play),
-                        contentDescription = stringResource(R.string.play),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-            }
+            )
 
             // Menu Button - Smaller secondary button
             Surface(

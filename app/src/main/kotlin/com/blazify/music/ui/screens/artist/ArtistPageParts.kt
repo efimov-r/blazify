@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -71,6 +72,7 @@ import coil3.compose.AsyncImage
 import com.blazify.innertube.models.AlbumItem
 import com.blazify.innertube.models.ArtistItem
 import com.blazify.music.R
+import com.blazify.music.ui.component.PlayingIndicatorBox
 import com.blazify.music.ui.component.cardRowHeight
 import com.blazify.music.ui.utils.resize
 import com.blazify.music.viewmodels.YouAndArtist
@@ -207,9 +209,13 @@ fun ArtistStatsLine(
     )
 }
 
-/** The wide Play pill in the theme's colours, then round Shuffle and Radio. Any of them may be missing. */
+/**
+ * The wide Play pill in the theme's colours, then round Shuffle and Radio. Any of them may be
+ * missing. The pill reads Pause while [showPause] is set.
+ */
 @Composable
 fun ArtistActionRow(
+    showPause: Boolean,
     onPlay: (() -> Unit)?,
     onShuffle: (() -> Unit)?,
     onRadio: (() -> Unit)?,
@@ -240,14 +246,14 @@ fun ArtistActionRow(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.play),
+                    painter = painterResource(if (showPause) R.drawable.pause else R.drawable.play),
                     contentDescription = null,
                     tint = scheme.onPrimary,
                     modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.play),
+                    text = stringResource(if (showPause) R.string.pause else R.string.play),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onPrimary,
@@ -427,10 +433,11 @@ private fun YouStat(value: String, label: String) {
     }
 }
 
-/** The newest single or album: a bigger cover, its year, and a round play button. */
+/** The newest single or album: a bigger cover, its year, and a round button to play or pause it. */
 @Composable
 fun LatestReleaseCard(
     release: AlbumItem,
+    showPause: Boolean,
     onClick: () -> Unit,
     onPlay: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -490,8 +497,8 @@ fun LatestReleaseCard(
                         .clickable(onClick = onPlay),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.play),
-                    contentDescription = stringResource(R.string.play),
+                    painter = painterResource(if (showPause) R.drawable.pause else R.drawable.play),
+                    contentDescription = stringResource(if (showPause) R.string.pause else R.string.play),
                     tint = scheme.surface,
                     modifier = Modifier.size(22.dp),
                 )
@@ -747,6 +754,7 @@ fun artistVideoRowHeight(): Dp =
 fun ArtistVideoCard(
     video: com.blazify.innertube.models.SongItem,
     isActive: Boolean,
+    isPlaying: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -774,14 +782,11 @@ fun ArtistVideoCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
             )
-            if (isActive) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)),
-                ) {
-                    Icon(painterResource(R.drawable.play), contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
-                }
-            }
+            PlayingIndicatorBox(
+                isActive = isActive,
+                playWhenReady = isPlaying,
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+            )
             video.duration?.takeIf { it > 0 }?.let { seconds ->
                 Text(
                     text = com.blazify.music.utils.makeTimeString(seconds * 1000L),
